@@ -1,0 +1,22 @@
+# Line-ending policy for the repository.
+# Default: treat files as text and store them with LF in the repo, regardless of the
+# committer's OS. This is what silences the "commit CRLF line separators" warning.
+* text=auto eol=lf
+
+# Windows batch scripts must keep CRLF or they can misbehave on Windows.
+*.bat           text eol=crlf
+
+# Unix scripts stay LF.
+*.sh            text eol=lf
+gradlew         text eol=lf
+
+# Binary assets — never run line-ending conversion or attempt a text diff on these.
+*.jar           binary
+*.webp          binary
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.keystore      binary
+*.jks           binary
