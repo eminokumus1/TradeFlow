@@ -22,6 +22,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // (Mock) order-execution endpoint. Kept in BuildConfig so it can vary per build type /
+        // flavor — e.g. a real execution service in release — without touching any code.
+        buildConfigField("String", "EXECUTION_URL", "\"https://httpbin.org/post\"")
     }
 
     buildTypes {
@@ -39,6 +43,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
