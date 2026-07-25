@@ -55,7 +55,7 @@ speculative abstractions.
 ├─ data/
 │  ├─ local/       TradeFlowDatabase, Converters, entity/*, dao/*
 │  ├─ remote/rest/ MarketApi, IdempotencyKeyInterceptor, dto/*
-│  ├─ remote/ws/   PriceWebSocketClient (!ticker@arr), dto/TickerDto, Watchlist (curated symbols)
+│  ├─ remote/ws/   PriceWebSocketClient (!ticker@arr), dto/TickerDto, MarketSymbols (curated list)
 │  ├─ mapper/      Mappers
 │  └─ repository/  MarketRepositoryImpl, PortfolioRepositoryImpl
 ├─ presentation/
