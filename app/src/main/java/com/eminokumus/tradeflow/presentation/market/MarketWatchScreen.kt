@@ -1,0 +1,106 @@
+package com.eminokumus.tradeflow.presentation.market
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eminokumus.tradeflow.core.network.NetworkAlert
+import com.eminokumus.tradeflow.domain.model.CoinSymbol
+import com.eminokumus.tradeflow.presentation.market.components.CoinSearchBar
+import com.eminokumus.tradeflow.presentation.market.components.NetworkBanner
+import com.eminokumus.tradeflow.presentation.market.components.TickerRow
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * Market screen entry point. Collects state lifecycle-aware and delegates rendering to the stateless
+ * [MarketWatchContent] (easy to preview/test without a ViewModel).
+ */
+@Composable
+fun MarketWatchScreen(
+    onCoinClick: (CoinSymbol) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MarketWatchViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val networkAlert by viewModel.networkAlert.collectAsStateWithLifecycle()
+
+    MarketWatchContent(
+        uiState = uiState,
+        networkAlert = networkAlert,
+        onQueryChange = viewModel::onQueryChange,
+        onCoinClick = onCoinClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun MarketWatchContent(
+    uiState: MarketUiState,
+    networkAlert: NetworkAlert?,
+    onQueryChange: (String) -> Unit,
+    onCoinClick: (CoinSymbol) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        NetworkBanner(alert = networkAlert)
+        CoinSearchBar(query = uiState.query, onQueryChange = onQueryChange)
+        when {
+            uiState.isLoading -> LoadingState()
+            uiState.tickers.isEmpty() -> EmptyState(query = uiState.query)
+            else -> TickerList(tickers = uiState.tickers, onCoinClick = onCoinClick)
+        }
+    }
+}
+
+@Composable
+private fun TickerList(
+    tickers: ImmutableList<TickerUi>,
+    onCoinClick: (CoinSymbol) -> Unit,
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        items(
+            items = tickers,
+            key = { it.symbol.value },       // stable identity → correct diffing + item state
+            contentType = { "ticker" },      // single view type → efficient item reuse
+        ) { ticker ->
+            TickerRow(ticker = ticker, onClick = { onCoinClick(ticker.symbol) })
+            HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+private fun LoadingState() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun EmptyState(query: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (query.isBlank()) "No market data yet" else "No coins match \"$query\"",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

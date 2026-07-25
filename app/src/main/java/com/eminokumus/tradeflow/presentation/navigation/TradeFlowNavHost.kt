@@ -31,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.eminokumus.tradeflow.presentation.market.MarketWatchScreen
 
 /**
  * The app's single NavHost, using the type-safe Navigation Compose API — destinations are
@@ -82,9 +83,8 @@ fun TradeFlowNavHost(
             modifier = Modifier.padding(innerPadding),
         ) {
             composable<Route.Market> {
-                PlaceholderScreen(
-                    title = "Market",
-                    onOpenDetail = { navController.navigate(Route.CoinDetail("BTCUSDT")) },
+                MarketWatchScreen(
+                    onCoinClick = { symbol -> navController.navigate(Route.CoinDetail(symbol.value)) },
                 )
             }
             composable<Route.CoinDetail> { entry ->
