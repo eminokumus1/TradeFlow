@@ -77,7 +77,11 @@ class PriceWebSocketClient @Inject constructor(
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.d(TAG, "WebSocket closed: $code $reason")
-                networkEventBus.emit(NetworkAlert.Disconnected(reason.ifBlank { "connection closed" }))
+                // NORMAL_CLOSURE is our own teardown (no subscribers) — don't flip the banner.
+                // Real drops arrive via onFailure; abnormal server closes still surface here.
+                if (code != NORMAL_CLOSURE) {
+                    networkEventBus.emit(NetworkAlert.Disconnected(reason.ifBlank { "connection closed" }))
+                }
             }
         }
 

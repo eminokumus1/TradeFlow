@@ -11,3 +11,11 @@ import javax.inject.Qualifier
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class ExecutionUrl
+
+/**
+ * Qualifies the application-lifetime [kotlinx.coroutines.CoroutineScope] used for work that must
+ * outlive any single ViewModel — e.g. the shared WebSocket price stream.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope
