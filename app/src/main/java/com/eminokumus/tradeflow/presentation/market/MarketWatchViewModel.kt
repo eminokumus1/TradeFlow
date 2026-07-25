@@ -59,7 +59,7 @@ class MarketWatchViewModel @Inject constructor(
             val filtered = if (currentQuery.isBlank()) {
                 rows
             } else {
-                rows.filter { it.symbol.value.contains(currentQuery, ignoreCase = true) }
+                rows.filter { it.symbol.base.contains(currentQuery, ignoreCase = true) }
             }
             MarketUiState(
                 tickers = filtered.toImmutableList(),

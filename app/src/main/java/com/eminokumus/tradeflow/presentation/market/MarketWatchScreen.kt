@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +62,11 @@ private fun MarketWatchContent(
         when {
             uiState.isLoading -> LoadingState()
             uiState.tickers.isEmpty() -> EmptyState(query = uiState.query)
-            else -> TickerList(tickers = uiState.tickers, onCoinClick = onCoinClick)
+            else -> TickerList(
+                tickers = uiState.tickers,
+                query = uiState.query,
+                onCoinClick = onCoinClick,
+            )
         }
     }
 }
@@ -68,9 +74,16 @@ private fun MarketWatchContent(
 @Composable
 private fun TickerList(
     tickers: ImmutableList<TickerUi>,
+    query: String,
     onCoinClick: (CoinSymbol) -> Unit,
 ) {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    // A new search result set should start from the top. Without this, LazyColumn preserves the
+    // scroll anchor by key — so after clearing a filter the previously-top coin stays pinned and
+    // the rows above it remain scrolled off.
+    LaunchedEffect(query) { listState.scrollToItem(0) }
+
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(
             items = tickers,
             key = { it.symbol.value },       // stable identity → correct diffing + item state
