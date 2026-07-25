@@ -13,9 +13,10 @@ speculative abstractions.
 - Hilt (Dagger) DI · Coroutines + StateFlow + SharedFlow + Channels
 - Hybrid network layer: **OkHttp `WebSocketListener`** for real-time Binance price streaming +
   **Retrofit** for REST (24h stats GET, order-execution POST with `Idempotency-Key`)
-- Market screen streams the Binance **all-market ticker firehose** (`/ws/!ticker@arr`) and curates
-  it client-side to a **~24-coin USDT watchlist** — realistic, and it makes `.conflate()` genuinely
-  necessary (large array payload ~1×/sec) rather than decorative.
+- Market screen subscribes to a **combined WebSocket stream** of exactly its **~24-coin USDT market
+  list** (`/stream?streams=btcusdt@ticker/…`) — the efficient, real-world approach (only the symbols
+  we render). `.conflate()` keeps the 120Hz UI on the latest snapshot under bursts. (The all-market
+  `!ticker@arr` firehose was dropped: it accepts a connection but pushes no data.)
 - Room for USDT balance ($10,000 default) + executed orders (price ticks stay in RAM/StateFlow)
 
 ### Key decisions
@@ -32,7 +33,7 @@ speculative abstractions.
 |---|---|
 | `@JvmInline value class` | `domain/model/CoinSymbol.kt`, `Amount.kt` |
 | `supervisorScope` + parallel `async` | `CoinDetailViewModel` (mock stats-failure toggle) |
-| `Flow.conflate()` | `PriceWebSocketClient` callbackFlow (parses the all-market array, filters to watchlist) |
+| `Flow.conflate()` | `PriceWebSocketClient` callbackFlow (combined watchlist `@ticker` streams) |
 | `LazyColumn` stability | `MarketWatchScreen` ~24 rows with `key`/`contentType`; only visible+changed rows recompose |
 | `SharedFlow` (multi-subscriber) | `core/network/NetworkEventBus` (network banner) |
 | `Channel.receiveAsFlow()` (single-consumer) | `CoinDetailViewModel` UI events (toast/nav) |
@@ -55,7 +56,7 @@ speculative abstractions.
 ├─ data/
 │  ├─ local/       TradeFlowDatabase, Converters, entity/*, dao/*
 │  ├─ remote/rest/ MarketApi, IdempotencyKeyInterceptor, dto/*
-│  ├─ remote/ws/   PriceWebSocketClient (!ticker@arr), dto/TickerDto, MarketSymbols (curated list)
+│  ├─ remote/ws/   PriceWebSocketClient (combined @ticker streams), dto/{TickerDto,StreamFrameDto}, MarketSymbols
 │  ├─ mapper/      Mappers
 │  └─ repository/  MarketRepositoryImpl, PortfolioRepositoryImpl
 ├─ presentation/
@@ -77,10 +78,10 @@ speculative abstractions.
 - **Phase E — Polish & tests**: flash animation, banner, search, states; unit tests.
 
 ## Screens
-1. **MarketWatchScreen** — a `LazyColumn` of ~24 curated live tickers (from the Binance
-   `!ticker@arr` all-market stream, filtered to the watchlist) with per-row green/red flash,
-   a `derivedStateOf` search filter, and a `SharedFlow`-driven network banner. Stable `key`s +
-   `@Immutable` rows keep price ticks from recomposing the whole list.
+1. **MarketWatchScreen** — a `LazyColumn` of ~24 live tickers (from a combined WebSocket stream of
+   the market list's `@ticker` streams) with per-row green/red flash, a search filter, and a
+   `SharedFlow`-driven network banner. Stable `key`s + `@Immutable` rows keep price ticks from
+   recomposing the whole list.
 2. **CoinDetailScreen** — live price + 24h REST stats loaded in parallel via `supervisorScope`;
    quantity input + BUY → Retrofit POST (Idempotency-Key) → atomic balance deduct → `Channel`
    toast/nav event.

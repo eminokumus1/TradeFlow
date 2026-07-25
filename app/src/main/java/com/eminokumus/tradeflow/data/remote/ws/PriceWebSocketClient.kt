@@ -1,7 +1,9 @@
 package com.eminokumus.tradeflow.data.remote.ws
 
+import android.util.Log
 import com.eminokumus.tradeflow.core.network.NetworkAlert
 import com.eminokumus.tradeflow.core.network.NetworkEventBus
+import com.eminokumus.tradeflow.data.remote.ws.dto.StreamFrameDto
 import com.eminokumus.tradeflow.data.remote.ws.dto.TickerDto
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -17,18 +19,22 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Streams live prices from Binance's all-market ticker firehose (`!ticker@arr`) via OkHttp's raw
- * [WebSocketListener].
+ * Streams live prices from Binance using OkHttp's raw [WebSocketListener].
  *
- * Design decisions worth explaining in review:
- * - **`callbackFlow`** bridges OkHttp's imperative callbacks into a cold [Flow]; [awaitClose] closes
- *   the socket when the collector stops, so there's no leak.
- * - **Parse + filter run on OkHttp's dispatcher thread** (inside `onMessage`), so the ~1,400-entry
- *   array is decoded off the main thread and cut down to the ~24 watchlist symbols *before* it
- *   crosses the Flow boundary.
- * - **`.conflate()`** makes a slow collector (the 120Hz Compose UI) always process the *latest*
- *   snapshot instead of a growing backlog — the whole point of conflation on a high-frequency source.
- * - Connection lifecycle is broadcast to [NetworkEventBus] to drive the market-screen banner.
+ * We subscribe to a **combined stream** of exactly our watchlist symbols
+ * (`/stream?streams=btcusdt@ticker/…`) rather than the all-market `!ticker@arr` firehose. This is
+ * both the correct mobile approach (only the data we render — saves bandwidth/battery) and, in
+ * practice, the reliable one: the firehose endpoint accepts a connection but does not push data.
+ *
+ * Design notes:
+ * - **`callbackFlow`** bridges OkHttp's imperative callbacks into a cold [Flow]; [awaitClose] tears
+ *   the socket down when the collector stops, so there's no leak.
+ * - Combined-stream messages are wrapped ([StreamFrameDto]); each carries one symbol's ticker, so we
+ *   emit a single-element frame and let the repository accumulate the full snapshot.
+ * - Parsing runs on OkHttp's dispatcher thread (off the main thread).
+ * - **`.conflate()`** keeps a slow collector (the 120Hz UI) on the latest snapshot under bursts.
+ * - Connection lifecycle is broadcast to [NetworkEventBus] for the market banner, and logged (WS
+ *   frames are invisible to `HttpLoggingInterceptor`).
  */
 @Singleton
 class PriceWebSocketClient @Inject constructor(
@@ -37,7 +43,7 @@ class PriceWebSocketClient @Inject constructor(
     private val networkEventBus: NetworkEventBus,
 ) {
 
-    /** Cold stream of watchlist-filtered ticker frames. Each collection opens a fresh socket. */
+    /** Cold stream of watchlist ticker updates. Each collection opens a fresh socket. */
     fun priceStream(): Flow<List<TickerDto>> = callbackFlow {
         networkEventBus.emit(NetworkAlert.Connecting)
 
@@ -45,25 +51,24 @@ class PriceWebSocketClient @Inject constructor(
         val listener = object : WebSocketListener() {
 
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                Log.d(TAG, "WebSocket open")
                 networkEventBus.emit(NetworkAlert.Connected)
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                // `!ticker@arr` delivers a JSON array of 24hrTicker objects.
-                val frame = runCatching {
-                    json.decodeFromString<List<TickerDto>>(text)
-                        .filter { MarketSymbols.contains(it.symbol) }
-                }.getOrNull()
-
-                if (!frame.isNullOrEmpty()) {
-                    trySend(frame) // non-blocking; conflate() handles backpressure downstream
+                val frame = runCatching { json.decodeFromString<StreamFrameDto>(text) }
+                    .onFailure { Log.w(TAG, "Skipping unparseable frame", it) }
+                    .getOrNull() ?: return
+                val ticker = frame.data
+                if (MarketSymbols.contains(ticker.symbol)) {
+                    trySend(listOf(ticker)) // non-blocking; conflate() handles backpressure
                 }
-                // A malformed frame is ignored so one bad message never tears down the stream.
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                Log.w(TAG, "WebSocket failure", t)
                 networkEventBus.emit(NetworkAlert.Disconnected(t.message ?: "connection failure"))
-                close(t) // completes the flow with the error so collectors can decide to retry
+                close(t) // complete the flow with the error so collectors can retry
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -71,6 +76,7 @@ class PriceWebSocketClient @Inject constructor(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                Log.d(TAG, "WebSocket closed: $code $reason")
                 networkEventBus.emit(NetworkAlert.Disconnected(reason.ifBlank { "connection closed" }))
             }
         }
@@ -78,13 +84,18 @@ class PriceWebSocketClient @Inject constructor(
         val webSocket = okHttpClient.newWebSocket(request, listener)
 
         awaitClose {
-            // Runs when the collector cancels; tear the socket down cleanly.
             webSocket.close(NORMAL_CLOSURE, "collector gone")
         }
     }.conflate()
 
     private companion object {
-        const val WS_URL = "wss://stream.binance.com:9443/ws/!ticker@arr"
+        const val TAG = "PriceWebSocket"
         const val NORMAL_CLOSURE = 1000
+
+        /** Combined stream of every watchlist symbol's 24h ticker, e.g. `…/stream?streams=btcusdt@ticker/…`. */
+        val WS_URL: String = buildString {
+            append("wss://stream.binance.com:9443/stream?streams=")
+            append(MarketSymbols.ALL.joinToString("/") { "${it.lowercase()}@ticker" })
+        }
     }
 }
