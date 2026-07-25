@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -55,3 +57,11 @@ fun formatCompactUsd(value: BigDecimal): String {
     }
     return "$" + decimalFormat("0.00").format(scaled) + suffix
 }
+
+/**
+ * Formats an epoch-millis timestamp for the order history, e.g. `"Jul 25, 14:30"`.
+ * `SimpleDateFormat` (not `java.time`) so no core-library desugaring is needed at minSdk 24;
+ * created per call because `SimpleDateFormat` is not thread-safe.
+ */
+fun formatTimestamp(epochMillis: Long): String =
+    SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(epochMillis))
