@@ -44,6 +44,9 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+# Icons: material3 no longer pulls these transitively. Core = the lean, common set (Search, Close,
+# ArrowBack, List, AccountCircle...); we intentionally avoid the large deprecated -extended set.
+androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 
 # --- Added for TradeFlow ---
 # Lifecycle (Compose integration + lifecycle-aware collection)
