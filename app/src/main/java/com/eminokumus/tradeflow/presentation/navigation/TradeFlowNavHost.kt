@@ -30,7 +30,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
+import com.eminokumus.tradeflow.presentation.detail.CoinDetailScreen
 import com.eminokumus.tradeflow.presentation.market.MarketWatchScreen
 
 /**
@@ -87,12 +87,8 @@ fun TradeFlowNavHost(
                     onCoinClick = { symbol -> navController.navigate(Route.CoinDetail(symbol.value)) },
                 )
             }
-            composable<Route.CoinDetail> { entry ->
-                val route = entry.toRoute<Route.CoinDetail>()
-                PlaceholderScreen(
-                    title = "Detail: ${route.symbol}",
-                    onBack = navController::popBackStack,
-                )
+            composable<Route.CoinDetail> {
+                CoinDetailScreen(onNavigateBack = navController::popBackStack)
             }
             composable<Route.Portfolio> {
                 PlaceholderScreen(title = "Portfolio")

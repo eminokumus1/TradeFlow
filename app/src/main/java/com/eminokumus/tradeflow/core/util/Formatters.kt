@@ -43,3 +43,15 @@ fun formatPrice(price: BigDecimal): String {
     }
     return decimalFormat(pattern).format(price)
 }
+
+/** Compact USD for large values (e.g. 24h volume): `1_234_567_890` -> `"$1.23B"`. */
+fun formatCompactUsd(value: BigDecimal): String {
+    val magnitude = value.toDouble() // display-only abbreviation; never used for money math
+    val (scaled, suffix) = when {
+        magnitude >= 1_000_000_000 -> magnitude / 1_000_000_000 to "B"
+        magnitude >= 1_000_000 -> magnitude / 1_000_000 to "M"
+        magnitude >= 1_000 -> magnitude / 1_000 to "K"
+        else -> return formatUsd(value)
+    }
+    return "$" + decimalFormat("0.00").format(scaled) + suffix
+}
