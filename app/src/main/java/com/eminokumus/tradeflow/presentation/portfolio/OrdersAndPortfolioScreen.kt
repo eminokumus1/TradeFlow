@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eminokumus.tradeflow.ui.theme.LossRed
+import com.eminokumus.tradeflow.ui.theme.ProfitGreen
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -38,19 +41,42 @@ private fun PortfolioContent(
     uiState: PortfolioUiState,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        BalanceCard(balanceFormatted = uiState.balanceFormatted)
+    if (uiState.isLoading) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
-        Text(
-            text = "Order history",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+    // The body reads as a list of sections. Each section is a LazyListScope extension (below) —
+    // NOT a @Composable — because it calls item()/items(); only the lambdas inside are composable.
+    LazyColumn(modifier = modifier.fillMaxSize()) {
+        item(key = "balance") { BalanceCard(uiState.balanceFormatted) }
+        assetsSection(uiState.assets)
+        ordersSection(uiState.orders)
+    }
+}
 
-        when {
-            uiState.isLoading -> LoadingState()
-            uiState.orders.isEmpty() -> EmptyState()
-            else -> OrderList(orders = uiState.orders)
+private fun LazyListScope.assetsSection(assets: ImmutableList<AssetUi>) {
+    item(key = "assets-header") { SectionHeader("Your assets") }
+    if (assets.isEmpty()) {
+        item(key = "assets-empty") { EmptyRow("No assets yet — buy a coin to start.") }
+    } else {
+        items(assets, key = { it.symbol.value }, contentType = { "asset" }) { asset ->
+            AssetRow(asset)
+            HorizontalDivider()
+        }
+    }
+}
+
+private fun LazyListScope.ordersSection(orders: ImmutableList<OrderUi>) {
+    item(key = "orders-header") { SectionHeader("Order history") }
+    if (orders.isEmpty()) {
+        item(key = "orders-empty") { EmptyRow("No orders yet.") }
+    } else {
+        items(orders, key = { it.id }, contentType = { "order" }) { order ->
+            OrderRow(order)
+            HorizontalDivider()
         }
     }
 }
@@ -78,11 +104,38 @@ private fun BalanceCard(balanceFormatted: String) {
 }
 
 @Composable
-private fun OrderList(orders: ImmutableList<OrderUi>) {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(items = orders, key = { it.id }, contentType = { "order" }) { order ->
-            OrderRow(order)
-            HorizontalDivider()
+private fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun AssetRow(asset: AssetUi) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column {
+            Text(asset.base, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                text = asset.quantityFormatted,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(asset.marketValueFormatted, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = asset.profitLossFormatted,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (asset.isProfit) ProfitGreen else LossRed,
+            )
         }
     }
 }
@@ -116,24 +169,11 @@ private fun OrderRow(order: OrderUi) {
 }
 
 @Composable
-private fun LoadingState() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
-}
-
-@Composable
-private fun EmptyState() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "No orders yet — buy a coin to see it here.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+private fun EmptyRow(message: String) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
