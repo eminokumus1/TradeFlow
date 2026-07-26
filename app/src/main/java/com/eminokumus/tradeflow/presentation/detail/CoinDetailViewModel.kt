@@ -18,6 +18,7 @@ import com.eminokumus.tradeflow.domain.usecase.ObservePricesUseCase
 import com.eminokumus.tradeflow.presentation.common.UiEvent
 import com.eminokumus.tradeflow.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +60,8 @@ class CoinDetailViewModel @Inject constructor(
     private val _events = Channel<UiEvent>(Channel.BUFFERED)
     val events: Flow<UiEvent> = _events.receiveAsFlow()
 
+    private var loadJob: Job? = null
+
     init {
         observeBalanceUpdates()
         loadPriceAndStats()
@@ -81,7 +84,8 @@ class CoinDetailViewModel @Inject constructor(
      * `coroutineScope`, the failed `async` would tear the price collection down with it.
      */
     private fun loadPriceAndStats() {
-        viewModelScope.launch {
+        loadJob?.cancel() // cancel a previous load so we don't double-collect the price stream
+        loadJob = viewModelScope.launch {
             supervisorScope {
                 launch { collectLivePrice() }                 // critical, long-running child
                 _uiState.update { it.copy(isStatsLoading = true, statsError = false) }
@@ -129,10 +133,15 @@ class CoinDetailViewModel @Inject constructor(
         }
     }
 
-    /** Interview demo: flip the failure toggle and immediately reload stats to show the effect. */
+    /**
+     * Interview demo: flip the failure toggle and **re-run the whole parallel load** so the
+     * `supervisorScope` is genuinely exercised — the stats `async` fails inside the scope while the
+     * sibling price `launch` restarts and keeps streaming. (Re-running `loadPriceAndStats`, not just
+     * `retryStats`, is what actually demonstrates the isolation.)
+     */
     fun toggleMockStatsFailure() {
         _uiState.update { it.copy(mockStatsFailure = !it.mockStatsFailure) }
-        retryStats()
+        loadPriceAndStats()
     }
 
     fun onQuantityChange(input: String) {
