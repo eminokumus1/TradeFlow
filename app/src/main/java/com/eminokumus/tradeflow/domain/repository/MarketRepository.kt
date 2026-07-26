@@ -24,6 +24,12 @@ interface MarketRepository {
     suspend fun getMarketStats(symbol: CoinSymbol): MarketStats
 
     /**
+     * One-time current-price snapshot for [symbols] via REST — for portfolio valuation, which
+     * doesn't need a live subscription. Returns only the symbols the exchange knows.
+     */
+    suspend fun getPrices(symbols: List<CoinSymbol>): Map<CoinSymbol, BigDecimal>
+
+    /**
      * Executes a BUY by POSTing to the (mock) execution endpoint. Returns the confirmed [Order]
      * — persistence and the atomic balance deduction are [PortfolioRepository.recordOrder]'s job.
      */

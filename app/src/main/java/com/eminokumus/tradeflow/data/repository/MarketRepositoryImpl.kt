@@ -73,6 +73,17 @@ class MarketRepositoryImpl @Inject constructor(
     override suspend fun getMarketStats(symbol: CoinSymbol): MarketStats =
         marketApi.get24hStats(symbol.value).toDomain()
 
+    override suspend fun getPrices(symbols: List<CoinSymbol>): Map<CoinSymbol, BigDecimal> {
+        if (symbols.isEmpty()) return emptyMap()
+        // separator = "," (not the default ", ") — Binance's symbols regex forbids the space.
+        val symbolsParam = symbols.joinToString(separator = ",", prefix = "[", postfix = "]") { "\"${it.value}\"" }
+        return runCatching {
+            marketApi.getPrices(symbolsParam)
+                .associate { CoinSymbol(it.symbol) to BigDecimal(it.price) }
+        }.onFailure { Log.w(TAG, "Price snapshot failed for $symbolsParam", it) }
+            .getOrDefault(emptyMap())
+    }
+
     override suspend fun executeOrder(
         symbol: CoinSymbol,
         quantity: BigDecimal,

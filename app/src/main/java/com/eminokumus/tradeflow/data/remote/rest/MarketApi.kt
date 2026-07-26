@@ -3,6 +3,7 @@ package com.eminokumus.tradeflow.data.remote.rest
 import com.eminokumus.tradeflow.data.remote.rest.dto.MarketStatsDto
 import com.eminokumus.tradeflow.data.remote.rest.dto.OrderRequestDto
 import com.eminokumus.tradeflow.data.remote.rest.dto.OrderResponseDto
+import com.eminokumus.tradeflow.data.remote.rest.dto.PriceDto
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -21,6 +22,14 @@ interface MarketApi {
     /** 24-hour rolling-window statistics for one symbol. */
     @GET("api/v3/ticker/24hr")
     suspend fun get24hStats(@Query("symbol") symbol: String): MarketStatsDto
+
+    /**
+     * One-time current-price snapshot for several symbols in a **single** request (portfolio
+     * valuation; no live stream). [symbols] is Binance's JSON-array query format, e.g.
+     * `["BTCUSDT","ETHUSDT"]` (Retrofit/OkHttp URL-encode it; the exchange accepts either form).
+     */
+    @GET("api/v3/ticker/price")
+    suspend fun getPrices(@Query("symbols") symbols: String): List<PriceDto>
 
     /**
      * Mock trade execution. The `Idempotency-Key` header is injected by

@@ -19,12 +19,15 @@ class FakeMarketRepository : MarketRepository {
 
     val priceFlow = MutableSharedFlow<List<Ticker>>(replay = 1)
     var statsResult: MarketStats? = null
+    var pricesResult: Map<CoinSymbol, BigDecimal> = emptyMap()
     var executeOrderCallCount = 0
 
     override fun observePrices(): Flow<List<Ticker>> = priceFlow
 
     override suspend fun getMarketStats(symbol: CoinSymbol): MarketStats =
         statsResult ?: error("statsResult not set for $symbol")
+
+    override suspend fun getPrices(symbols: List<CoinSymbol>): Map<CoinSymbol, BigDecimal> = pricesResult
 
     override suspend fun executeOrder(
         symbol: CoinSymbol,
