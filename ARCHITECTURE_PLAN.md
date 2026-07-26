@@ -12,7 +12,7 @@ speculative abstractions.
 - Pragmatic Clean MVVM: Presentation → Domain (UseCases) → Data (Repository)
 - Hilt (Dagger) DI · Coroutines + StateFlow + SharedFlow + Channels
 - Hybrid network layer: **OkHttp `WebSocketListener`** for real-time Binance price streaming +
-  **Retrofit** for REST (24h stats GET, order-execution POST with `Idempotency-Key`)
+  **Retrofit** for REST (24h stats GET, portfolio price-snapshot GET, order-execution POST with `Idempotency-Key`)
 - Market screen subscribes to a **combined WebSocket stream** of exactly its **~24-coin USDT market
   list** (`/stream?streams=btcusdt@ticker/…`) — the efficient, real-world approach (only the symbols
   we render). `.conflate()` keeps the 120Hz UI on the latest snapshot under bursts. (The all-market
@@ -27,6 +27,10 @@ speculative abstractions.
    `Idempotency-Key` interceptor + HTTP logging genuinely fire and are visible in Logcat.
 3. **Tests**: focused unit tests — `ExecuteBuyOrderUseCase` (balance math / insufficient funds) +
    a Turbine `Flow` test. Hand-written fakes, no mocking lib.
+4. **Assets are derived, not stored** — positions are a projection of the order ledger (single
+   source of truth, no drift; event-sourcing-lite). The portfolio values them with a **one-time REST
+   price snapshot** (`GET /ticker/price?symbols=[…]`), so the WebSocket stays scoped to the live
+   market/detail screens rather than streaming a jittery portfolio value.
 
 ## Explainable concepts → where they live
 | Concept | Location |
@@ -37,9 +41,11 @@ speculative abstractions.
 | `LazyColumn` stability | `MarketWatchScreen` ~24 rows with `key`/`contentType`; only visible+changed rows recompose |
 | `SharedFlow` (multi-subscriber) | `core/network/NetworkEventBus` (network banner) |
 | `Channel.receiveAsFlow()` (single-consumer) | `CoinDetailViewModel` UI events (toast/nav) |
-| `@Immutable` + `ImmutableList` stability | UiState + domain models in `LazyColumn` |
+| `@Immutable` + `ImmutableList` stability | UI models (`TickerUi`, `AssetUi`) in `LazyColumn` |
 | `Idempotency-Key` interceptor | `data/remote/rest/IdempotencyKeyInterceptor` |
 | Atomic balance mutation | `PortfolioRepositoryImpl` via Room `withTransaction` |
+| Derived state (order log → positions) | `ObserveAssetsUseCase` aggregates orders, valued via a REST snapshot |
+| `LazyListScope` section extensions | `OrdersAndPortfolioScreen` (Balance / Assets / Orders sections) |
 
 ## Package structure (`com.eminokumus.tradeflow`)
 ```
@@ -50,9 +56,9 @@ speculative abstractions.
 │  ├─ network/     NetworkAlert, NetworkEventBus (SharedFlow)
 │  └─ util/        Formatters
 ├─ domain/
-│  ├─ model/       CoinSymbol, Amount, PriceDirection, Ticker, MarketStats, Order
+│  ├─ model/       CoinSymbol, Amount, PriceDirection, Ticker, MarketStats, Order, Asset
 │  ├─ repository/  MarketRepository, PortfolioRepository (interfaces)
-│  └─ usecase/     ObservePrices, GetMarketStats, ExecuteBuyOrder, ObserveOrders, ObserveBalance
+│  └─ usecase/     ObservePrices, GetMarketStats, ExecuteBuyOrder, ObserveOrders, ObserveBalance, ObserveAssets
 ├─ data/
 │  ├─ local/       TradeFlowDatabase, Converters, entity/*, dao/*
 │  ├─ remote/rest/ MarketApi, IdempotencyKeyInterceptor, dto/*
@@ -73,7 +79,7 @@ speculative abstractions.
   manifest (INTERNET + app name), `TradeFlowApp`, `@AndroidEntryPoint`.
 - **Phase B — Data layer**: value classes + formatters, Room, REST DTOs/API/interceptor, WS client,
   `NetworkEventBus`, Hilt modules, mappers, repository impls.
-- **Phase C — Domain layer**: repository interfaces + 5 use cases.
+- **Phase C — Domain layer**: repository interfaces + use cases.
 - **Phase D — Presentation layer**: routes, per-feature UiState → ViewModel → Screen, NavHost.
 - **Phase E — Polish & tests**: flash animation, banner, search, states; unit tests.
 
@@ -85,7 +91,10 @@ speculative abstractions.
 2. **CoinDetailScreen** — live price + 24h REST stats loaded in parallel via `supervisorScope`;
    quantity input + BUY → Retrofit POST (Idempotency-Key) → atomic balance deduct → `Channel`
    toast/nav event.
-3. **OrdersAndPortfolioScreen** — USDT balance + reactive order history from Room `Flow`.
+3. **OrdersAndPortfolioScreen** — USDT balance, **held assets** (order log aggregated into
+   positions, valued by a one-time REST price snapshot with live P&L math), and reactive order
+   history from Room `Flow`. One sectioned `LazyColumn` (Balance / Assets / Orders) built from
+   `LazyListScope` extension functions.
 
 ## Verification
 1. `./gradlew :app:assembleDebug` and `:app:testDebugUnitTest`.
