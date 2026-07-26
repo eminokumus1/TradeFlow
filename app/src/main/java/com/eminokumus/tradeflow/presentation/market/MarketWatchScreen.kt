@@ -23,6 +23,7 @@ import com.eminokumus.tradeflow.core.network.NetworkAlert
 import com.eminokumus.tradeflow.domain.model.CoinSymbol
 import com.eminokumus.tradeflow.presentation.market.components.CoinSearchBar
 import com.eminokumus.tradeflow.presentation.market.components.NetworkBanner
+import com.eminokumus.tradeflow.presentation.market.components.SortChips
 import com.eminokumus.tradeflow.presentation.market.components.TickerRow
 import kotlinx.collections.immutable.ImmutableList
 
@@ -43,6 +44,7 @@ fun MarketWatchScreen(
         uiState = uiState,
         networkAlert = networkAlert,
         onQueryChange = viewModel::onQueryChange,
+        onSortChange = viewModel::onSortChange,
         onCoinClick = onCoinClick,
         modifier = modifier,
     )
@@ -53,12 +55,14 @@ private fun MarketWatchContent(
     uiState: MarketUiState,
     networkAlert: NetworkAlert?,
     onQueryChange: (String) -> Unit,
+    onSortChange: (SortOption) -> Unit,
     onCoinClick: (CoinSymbol) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         NetworkBanner(alert = networkAlert)
         CoinSearchBar(query = uiState.query, onQueryChange = onQueryChange)
+        SortChips(selected = uiState.sortOption, onSortChange = onSortChange)
         when {
             uiState.isLoading -> LoadingState()
             uiState.tickers.isEmpty() -> EmptyState(query = uiState.query)
@@ -89,7 +93,13 @@ private fun TickerList(
             key = { it.symbol.value },       // stable identity → correct diffing + item state
             contentType = { "ticker" },      // single view type → efficient item reuse
         ) { ticker ->
-            TickerRow(ticker = ticker, onClick = { onCoinClick(ticker.symbol) })
+            // animateItem() smoothly animates a row to its new position when the sort reorders the
+            // list (and each tick if sorting by the live 24h % — see the churn note below).
+            TickerRow(
+                ticker = ticker,
+                onClick = { onCoinClick(ticker.symbol) },
+                modifier = Modifier.animateItem(),
+            )
             HorizontalDivider()
         }
     }

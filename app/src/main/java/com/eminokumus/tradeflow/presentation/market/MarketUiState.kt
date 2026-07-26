@@ -5,31 +5,37 @@ import com.eminokumus.tradeflow.domain.model.CoinSymbol
 import com.eminokumus.tradeflow.domain.model.PriceDirection
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import java.math.BigDecimal
 
 /**
- * Presentation model for one market row — display-ready strings plus the flash [direction].
- *
- * [@Immutable] is the key to LazyColumn performance here: it promises Compose the object never
- * mutates in place, so Compose can *skip* recomposing a row whose [TickerUi] instance is unchanged.
- * With 24 rows updating ~1×/sec, that means only the rows that actually changed recompose.
+ * Presentation model for one market row. Carries the **raw** [price]/[changePercent] (for sorting)
+ * alongside the display strings. `@Immutable` lets Compose skip a row whose instance is unchanged —
+ * key to a LazyColumn updating ~24 rows at high frequency.
  */
 @Immutable
 data class TickerUi(
     val symbol: CoinSymbol,
     val displayName: String,
+    val price: BigDecimal,
+    val changePercent: BigDecimal,
     val priceFormatted: String,
     val changePercentFormatted: String,
     val isPositiveChange: Boolean,
     val direction: PriceDirection,
 )
 
-/**
- * Full market-screen state. Uses [ImmutableList] (not `List`) so Compose treats the collection as a
- * stable type — a plain `List` is considered unstable and would defeat the row-skipping above.
- */
+/** Market-list ordering. RANK preserves the curated watchlist order (roughly by size). */
+enum class SortOption(val label: String) {
+    RANK("Default"),
+    NAME("Name"),
+    PRICE("Price"),
+    CHANGE("24h %"),
+}
+
 @Immutable
 data class MarketUiState(
     val tickers: ImmutableList<TickerUi> = persistentListOf(),
     val query: String = "",
+    val sortOption: SortOption = SortOption.RANK,
     val isLoading: Boolean = true,
 )

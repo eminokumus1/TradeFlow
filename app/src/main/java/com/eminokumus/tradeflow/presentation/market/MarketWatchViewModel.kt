@@ -34,6 +34,7 @@ class MarketWatchViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
+    private val sortOption = MutableStateFlow(SortOption.RANK)
 
     /**
      * Enriches each price snapshot with a flash [PriceDirection], computed by comparing to the
@@ -55,15 +56,22 @@ class MarketWatchViewModel @Inject constructor(
             .map { it.rows }
 
     val uiState: StateFlow<MarketUiState> =
-        combine(rows, query) { rows, currentQuery ->
+        combine(rows, query, sortOption) { rows, currentQuery, sort ->
             val filtered = if (currentQuery.isBlank()) {
                 rows
             } else {
                 rows.filter { it.symbol.base.contains(currentQuery, ignoreCase = true) }
             }
+            val sorted = when (sort) {
+                SortOption.RANK -> filtered // already in curated watchlist order
+                SortOption.NAME -> filtered.sortedBy { it.symbol.base }
+                SortOption.PRICE -> filtered.sortedByDescending { it.price }
+                SortOption.CHANGE -> filtered.sortedByDescending { it.changePercent }
+            }
             MarketUiState(
-                tickers = filtered.toImmutableList(),
+                tickers = sorted.toImmutableList(),
                 query = currentQuery,
+                sortOption = sort,
                 isLoading = false,
             )
         }.stateIn(
@@ -84,9 +92,15 @@ class MarketWatchViewModel @Inject constructor(
         query.value = newQuery
     }
 
+    fun onSortChange(option: SortOption) {
+        sortOption.value = option
+    }
+
     private fun Ticker.toUi(direction: PriceDirection) = TickerUi(
         symbol = symbol,
         displayName = symbol.display,
+        price = lastPrice,
+        changePercent = priceChangePercent,
         priceFormatted = formatPrice(lastPrice),
         changePercentFormatted = formatPercent(priceChangePercent),
         isPositiveChange = priceChangePercent.signum() >= 0,
