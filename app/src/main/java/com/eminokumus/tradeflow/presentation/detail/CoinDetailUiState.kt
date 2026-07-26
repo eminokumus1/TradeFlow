@@ -20,7 +20,7 @@ data class CoinDetailUiState(
     val stats: MarketStatsUi? = null,
     val isStatsLoading: Boolean = true,
     val statsError: Boolean = false,
-    val mockStatsFailure: Boolean = true,
+    val mockStatsFailure: Boolean = false,
     val quantityInput: String = "",
     val availableBalanceFormatted: String = "—",
     val isSubmitting: Boolean = false,

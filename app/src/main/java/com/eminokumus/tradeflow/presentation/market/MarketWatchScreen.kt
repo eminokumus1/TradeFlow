@@ -1,8 +1,11 @@
 package com.eminokumus.tradeflow.presentation.market
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -66,12 +69,40 @@ private fun MarketWatchContent(
         when {
             uiState.isLoading -> LoadingState()
             uiState.tickers.isEmpty() -> EmptyState(query = uiState.query)
-            else -> TickerList(
-                tickers = uiState.tickers,
-                query = uiState.query,
-                onCoinClick = onCoinClick,
+            else -> {
+                MarketListHeader()
+                TickerList(
+                    tickers = uiState.tickers,
+                    query = uiState.query,
+                    sortOption = uiState.sortOption,
+                    onCoinClick = onCoinClick,
+                )
+            }
+        }
+    }
+}
+
+/** Column header pinned above the ticker list, aligned to the row padding. */
+@Composable
+private fun MarketListHeader() {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = "Coin",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "Price",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        HorizontalDivider()
     }
 }
 
@@ -79,13 +110,14 @@ private fun MarketWatchContent(
 private fun TickerList(
     tickers: ImmutableList<TickerUi>,
     query: String,
+    sortOption: SortOption,
     onCoinClick: (CoinSymbol) -> Unit,
 ) {
     val listState = rememberLazyListState()
     // A new search result set should start from the top. Without this, LazyColumn preserves the
     // scroll anchor by key — so after clearing a filter the previously-top coin stays pinned and
     // the rows above it remain scrolled off.
-    LaunchedEffect(query) { listState.scrollToItem(0) }
+    LaunchedEffect(query, sortOption) { listState.scrollToItem(0) }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(
@@ -100,7 +132,7 @@ private fun TickerList(
                 onClick = { onCoinClick(ticker.symbol) },
                 modifier = Modifier.animateItem(),
             )
-            HorizontalDivider()
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         }
     }
 }
