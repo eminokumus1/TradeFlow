@@ -24,4 +24,7 @@ interface PortfolioRepository {
      * Room transaction — either both happen or neither does.
      */
     suspend fun recordOrder(order: Order)
+
+    /** Simulation reset: clears all orders and restores the starting balance, atomically. */
+    suspend fun reset()
 }

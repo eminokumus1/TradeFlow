@@ -12,13 +12,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -35,14 +42,26 @@ fun OrdersAndPortfolioScreen(
     viewModel: PortfolioViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    PortfolioContent(uiState = uiState, modifier = modifier)
+    PortfolioContent(uiState = uiState, onReset = viewModel::reset, modifier = modifier)
 }
 
 @Composable
 private fun PortfolioContent(
     uiState: PortfolioUiState,
+    onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showResetDialog by remember { mutableStateOf(false) }
+    if (showResetDialog) {
+        ResetConfirmDialog(
+            onConfirm = {
+                showResetDialog = false
+                onReset()
+            },
+            onDismiss = { showResetDialog = false },
+        )
+    }
+
     if (uiState.isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -53,11 +72,42 @@ private fun PortfolioContent(
     // The body reads as a list of sections. Each section is a LazyListScope extension (below) —
     // NOT a @Composable — because it calls item()/items(); only the lambdas inside are composable.
     LazyColumn(modifier = modifier.fillMaxSize()) {
-        item(key = "balance") { BalanceCard(uiState.balanceFormatted) }
+        item(key = "balance") {
+            BalanceCard(
+                balanceFormatted = uiState.balanceFormatted,
+                onResetClick = { showResetDialog = true },
+            )
+        }
         assetsSection(uiState.assets)
         item(key = "section-gap") { Spacer(Modifier.height(24.dp)) }
         ordersSection(uiState.orders)
     }
+}
+
+@Composable
+private fun ResetConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Reset portfolio?") },
+        text = { Text("This clears all orders and resets your balance to $10,000.") },
+        // Destructive confirmation: the safe action (Cancel) is the emphasized/filled primary button,
+        // and the destructive action (Reset) is a low-emphasis text button in the error color — so it
+        // takes a deliberate choice to wipe data, not an autopilot tap on the prominent button.
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text("Reset")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 private fun LazyListScope.assetsSection(assets: ImmutableList<AssetUi>) {
@@ -85,23 +135,35 @@ private fun LazyListScope.ordersSection(orders: ImmutableList<OrderUi>) {
 }
 
 @Composable
-private fun BalanceCard(balanceFormatted: String) {
+private fun BalanceCard(
+    balanceFormatted: String,
+    onResetClick: () -> Unit,
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Available balance",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = balanceFormatted,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    text = "Available balance",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = balanceFormatted,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            TextButton(onClick = onResetClick) { Text("Reset") }
         }
     }
 }

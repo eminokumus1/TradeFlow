@@ -16,4 +16,7 @@ interface OrderDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(order: OrderEntity): Long
+
+    @Query("DELETE FROM orders")
+    suspend fun deleteAll()
 }

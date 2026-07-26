@@ -11,12 +11,14 @@ import com.eminokumus.tradeflow.domain.model.Order
 import com.eminokumus.tradeflow.domain.usecase.ObserveAssetsUseCase
 import com.eminokumus.tradeflow.domain.usecase.ObserveBalanceUseCase
 import com.eminokumus.tradeflow.domain.usecase.ObserveOrdersUseCase
+import com.eminokumus.tradeflow.domain.usecase.ResetPortfolioUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 import javax.inject.Inject
@@ -31,6 +33,7 @@ class PortfolioViewModel @Inject constructor(
     observeBalance: ObserveBalanceUseCase,
     observeAssets: ObserveAssetsUseCase,
     observeOrders: ObserveOrdersUseCase,
+    private val resetPortfolio: ResetPortfolioUseCase,
 ) : ViewModel() {
 
     val uiState: StateFlow<PortfolioUiState> =
@@ -46,6 +49,11 @@ class PortfolioViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = PortfolioUiState(isLoading = true),
         )
+
+    /** Clears orders and resets the balance; the reactive Room flows refresh the UI automatically. */
+    fun reset() {
+        viewModelScope.launch { resetPortfolio() }
+    }
 
     private fun Asset.toUi(): AssetUi {
         val pl = profitLoss

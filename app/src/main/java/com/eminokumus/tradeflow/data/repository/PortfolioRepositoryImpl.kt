@@ -47,4 +47,17 @@ class PortfolioRepositoryImpl @Inject constructor(
             orderDao.insert(order.toEntity())
         }
     }
+
+    override suspend fun reset() {
+        // Clear orders and restore the starting balance atomically — both or neither.
+        database.withTransaction {
+            orderDao.deleteAll()
+            balanceDao.updateBalance(STARTING_BALANCE)
+        }
+    }
+
+    private companion object {
+        // Matches the seed inserted in DatabaseModule on first launch.
+        val STARTING_BALANCE: BigDecimal = BigDecimal("10000")
+    }
 }

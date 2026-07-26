@@ -31,4 +31,9 @@ class FakePortfolioRepository(
         balanceState.value = balanceState.value - order.totalCost
         ordersState.value = ordersState.value + order
     }
+
+    override suspend fun reset() {
+        balanceState.value = Amount(BigDecimal("10000"))
+        ordersState.value = emptyList()
+    }
 }
