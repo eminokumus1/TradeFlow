@@ -28,10 +28,7 @@ import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Implements [MarketRepository] by composing the WebSocket price stream, the REST API, and the
- * (mock) execution endpoint. Sharing across collectors is left to the ViewModel (`stateIn`).
- */
+/** Implements [MarketRepository] over the WebSocket price stream, the REST API, and the (mock) execution endpoint. */
 @Singleton
 class MarketRepositoryImpl @Inject constructor(
     private val webSocketClient: PriceWebSocketClient,
@@ -40,17 +37,7 @@ class MarketRepositoryImpl @Inject constructor(
     @ApplicationScope private val appScope: CoroutineScope,
 ) : MarketRepository {
 
-    /**
-     * A single **hot** price stream shared across all collectors (market list + coin detail), so
-     * there is exactly ONE WebSocket no matter how many screens observe. As a cold flow this would
-     * otherwise re-run per collector and open a socket each time.
-     *
-     * - Each combined-stream frame carries one symbol; `runningFold` merges the latest value per
-     *   symbol into an immutable map, projected in [MarketSymbols.ALL] order → a stable 24-row list.
-     * - `shareIn(WhileSubscribed(5s))` opens the socket on the first subscriber and closes it 5s
-     *   after the last leaves; the grace bridges rotation and market↔detail navigation.
-     * - `replay = 1` hands a late/returning subscriber the latest snapshot immediately.
-     */
+    /** A single hot price stream shared across all collectors, so there is only ever one WebSocket. */
     private val prices: Flow<List<Ticker>> =
         webSocketClient.priceStream()
             .retry { cause ->
@@ -95,7 +82,6 @@ class MarketRepositoryImpl @Inject constructor(
             quantity = quantity.toPlainString(),
             price = price.toPlainString(),
         )
-        // Real POST through OkHttp — the IdempotencyKeyInterceptor + body logging fire here.
         marketApi.executeOrder(executionUrl, request)
 
         return Order(

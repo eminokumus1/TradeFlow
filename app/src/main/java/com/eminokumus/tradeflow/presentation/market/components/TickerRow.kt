@@ -22,10 +22,7 @@ import com.eminokumus.tradeflow.presentation.market.TickerUi
 import com.eminokumus.tradeflow.ui.theme.LossRed
 import com.eminokumus.tradeflow.ui.theme.ProfitGreen
 
-/**
- * One market row. Kept small and stable ([TickerUi] is `@Immutable`) so Compose skips it when its
- * data is unchanged.
- */
+/** One market row. */
 @Composable
 fun TickerRow(
     ticker: TickerUi,
@@ -63,11 +60,7 @@ fun TickerRow(
     }
 }
 
-/**
- * The price text with a green/red flash on change. Keyed on [priceFormatted]: whenever it changes,
- * the [LaunchedEffect] snaps the color to the flash color and animates it back to the base color —
- * a brief tint that draws the eye without a distracting sustained highlight.
- */
+/** The price text with a green/red flash on change. */
 @Composable
 private fun FlashingPrice(
     priceFormatted: String,

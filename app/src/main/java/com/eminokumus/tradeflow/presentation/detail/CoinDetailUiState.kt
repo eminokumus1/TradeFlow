@@ -6,8 +6,7 @@ import java.math.BigDecimal
 
 /**
  * Coin detail screen state. [price] keeps the raw [BigDecimal] (needed to place the order); the
- * `*Formatted` fields are display-ready. [mockStatsFailure] is the interview toggle that forces the
- * stats load to fail, to demonstrate `supervisorScope` isolation (price keeps streaming).
+ * `*Formatted` fields are display-ready. [mockStatsFailure] is a demo toggle that forces the stats load to fail.
  */
 @Immutable
 data class CoinDetailUiState(

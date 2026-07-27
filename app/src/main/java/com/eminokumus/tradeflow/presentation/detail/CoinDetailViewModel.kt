@@ -46,7 +46,7 @@ class CoinDetailViewModel @Inject constructor(
     private val executeBuyOrder: ExecuteBuyOrderUseCase,
 ) : ViewModel() {
 
-    // Type-safe route arg: no manual bundle key parsing.
+    // Type-safe route arg.
     private val symbol: CoinSymbol = CoinSymbol(savedStateHandle.toRoute<Route.CoinDetail>().symbol)
 
     private val _uiState = MutableStateFlow(
@@ -54,9 +54,7 @@ class CoinDetailViewModel @Inject constructor(
     )
     val uiState: StateFlow<CoinDetailUiState> = _uiState.asStateFlow()
 
-    // Single-consumer one-shot events (toast + navigate back). Channel, not SharedFlow: each event
-    // is delivered once and not replayed on config change. BUFFERED so events emitted while the UI
-    // is briefly not collecting (e.g. rotation) are queued, not dropped.
+    // One-shot UI events (toast / navigate back).
     private val _events = Channel<UiEvent>(Channel.BUFFERED)
     val events: Flow<UiEvent> = _events.receiveAsFlow()
 
@@ -75,21 +73,14 @@ class CoinDetailViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Loads the live price and 24h stats **in parallel inside a [supervisorScope]**.
-     *
-     * The price stream is the critical child; the stats fetch is non-critical. Because this is a
-     * *supervisor* scope, a stats failure (real, or the [CoinDetailUiState.mockStatsFailure] toggle)
-     * surfaces as an error state **without cancelling the price child** — with a plain
-     * `coroutineScope`, the failed `async` would tear the price collection down with it.
-     */
+    /** Loads the live price and 24h stats in parallel inside a [supervisorScope]. */
     private fun loadPriceAndStats() {
         loadJob?.cancel() // cancel a previous load so we don't double-collect the price stream
         loadJob = viewModelScope.launch {
             supervisorScope {
-                launch { collectLivePrice() }                 // critical, long-running child
+                launch { collectLivePrice() }
                 _uiState.update { it.copy(isStatsLoading = true, statsError = false) }
-                val statsDeferred = async { fetchStats() }    // non-critical, runs in parallel
+                val statsDeferred = async { fetchStats() }
                 applyStats(runCatching { statsDeferred.await() })
             }
         }
@@ -112,7 +103,7 @@ class CoinDetailViewModel @Inject constructor(
 
     private suspend fun fetchStats(): MarketStats {
         if (_uiState.value.mockStatsFailure) {
-            throw IOException("Mock stats failure (interview demo)")
+            throw IOException("Simulated stats failure (demo)")
         }
         return getMarketStats(symbol)
     }
@@ -133,12 +124,7 @@ class CoinDetailViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Interview demo: flip the failure toggle and **re-run the whole parallel load** so the
-     * `supervisorScope` is genuinely exercised — the stats `async` fails inside the scope while the
-     * sibling price `launch` restarts and keeps streaming. (Re-running `loadPriceAndStats`, not just
-     * `retryStats`, is what actually demonstrates the isolation.)
-     */
+    /** Demo toggle: flip the failure switch and re-run the parallel load. */
     fun toggleMockStatsFailure() {
         _uiState.update { it.copy(mockStatsFailure = !it.mockStatsFailure) }
         loadPriceAndStats()

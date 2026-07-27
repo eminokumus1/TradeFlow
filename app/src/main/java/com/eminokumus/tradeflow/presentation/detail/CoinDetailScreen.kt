@@ -62,8 +62,7 @@ fun CoinDetailScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Single-consumer one-shot events. repeatOnLifecycle + the Channel's buffer mean events fired
-    // while backgrounded are delivered once on return — never lost, never replayed on rotation.
+    // Collect one-shot UI events (toast / navigate back).
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.events.collect { event ->

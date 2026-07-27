@@ -36,10 +36,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.math.BigDecimal
 
-/**
- * Market screen entry point. Collects state lifecycle-aware and delegates rendering to the stateless
- * [MarketWatchContent] (easy to preview/test without a ViewModel).
- */
+/** Market screen entry point. Collects state lifecycle-aware and delegates rendering to the stateless [MarketWatchContent]. */
 @Composable
 fun MarketWatchScreen(
     onCoinClick: (CoinSymbol) -> Unit,
@@ -120,19 +117,16 @@ private fun TickerList(
     onCoinClick: (CoinSymbol) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    // A new search result set should start from the top. Without this, LazyColumn preserves the
-    // scroll anchor by key — so after clearing a filter the previously-top coin stays pinned and
-    // the rows above it remain scrolled off.
+    // Reset scroll to top on new query/sort — LazyColumn otherwise keeps the old anchor by key.
     LaunchedEffect(query, sortOption) { listState.scrollToItem(0) }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(
             items = tickers,
-            key = { it.symbol.value },       // stable identity → correct diffing + item state
-            contentType = { "ticker" },      // single view type → efficient item reuse
+            key = { it.symbol.value },
+            contentType = { "ticker" },
         ) { ticker ->
-            // animateItem() smoothly animates a row to its new position when the sort reorders the
-            // list (and each tick if sorting by the live 24h % — see the churn note below).
+            // Animate rows to their new position when the sort reorders the list.
             TickerRow(
                 ticker = ticker,
                 onClick = { onCoinClick(ticker.symbol) },

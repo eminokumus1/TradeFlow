@@ -15,8 +15,7 @@ import com.eminokumus.tradeflow.core.network.NetworkAlert
 
 /**
  * Connectivity banner fed by the [NetworkAlert] SharedFlow. Shown only while connecting or
- * disconnected; it animates away once the stream is live. Exhaustive `when` over the sealed
- * [NetworkAlert] means a new state can't be forgotten here.
+ * disconnected; it animates away once the stream is live.
  */
 @Composable
 fun NetworkBanner(

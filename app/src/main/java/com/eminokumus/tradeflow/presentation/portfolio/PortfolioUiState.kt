@@ -14,7 +14,7 @@ data class PortfolioUiState(
     val isLoading: Boolean = true,
 )
 
-/** Display-ready held asset. [symbol] is kept for a stable list key (and future tap-to-detail). */
+/** Display-ready held asset. [symbol] is kept for a stable list key. */
 @Immutable
 data class AssetUi(
     val symbol: CoinSymbol,

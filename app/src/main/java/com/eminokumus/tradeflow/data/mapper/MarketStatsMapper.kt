@@ -5,10 +5,7 @@ import com.eminokumus.tradeflow.domain.model.CoinSymbol
 import com.eminokumus.tradeflow.domain.model.MarketStats
 import java.math.BigDecimal
 
-/**
- * Maps the Binance 24h REST DTO (numbers-as-strings) into the domain model, parsing to exact
- * [BigDecimal] at the boundary. Keeps the wire format from leaking past the data layer.
- */
+/** Maps the Binance 24h REST DTO into the domain model, parsing to exact [BigDecimal]. */
 fun MarketStatsDto.toDomain(): MarketStats = MarketStats(
     symbol = CoinSymbol(symbol),
     lastPrice = BigDecimal(lastPrice),

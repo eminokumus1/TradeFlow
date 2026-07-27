@@ -25,8 +25,7 @@ import javax.inject.Inject
 
 /**
  * Drives the portfolio screen by combining three reactive streams — USDT balance, live assets
- * (order log × live prices), and order history — into one state object. All three re-emit on their
- * own, so the screen stays live (balance after a buy, P&L as prices tick) with no manual refresh.
+ * (order log × live prices), and order history — into one state object.
  */
 @HiltViewModel
 class PortfolioViewModel @Inject constructor(
@@ -50,7 +49,7 @@ class PortfolioViewModel @Inject constructor(
             initialValue = PortfolioUiState(isLoading = true),
         )
 
-    /** Clears orders and resets the balance; the reactive Room flows refresh the UI automatically. */
+    /** Clears orders and resets the balance. */
     fun reset() {
         viewModelScope.launch { resetPortfolio() }
     }

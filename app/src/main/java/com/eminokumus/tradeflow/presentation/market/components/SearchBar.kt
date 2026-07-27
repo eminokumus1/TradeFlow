@@ -13,10 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/**
- * Search field for filtering the market list. Stateless: the query is hoisted to the ViewModel, and
- * text changes flow up via [onQueryChange]. The clear (X) button appears only when there's input.
- */
+/** Search field for filtering the market list. The clear (X) button appears only when there's input. */
 @Composable
 fun CoinSearchBar(
     query: String,

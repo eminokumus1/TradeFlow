@@ -16,10 +16,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
-/**
- * Provides the app-wide HTTP stack. All bindings are `@Singleton` — one client, one Retrofit, one
- * Json instance shared across the process.
- */
+/** Provides the app-wide HTTP stack. */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -27,7 +24,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideJson(): Json = Json {
-        ignoreUnknownKeys = true // Binance payloads carry ~20 fields; we model only what we use.
+        ignoreUnknownKeys = true
         isLenient = true
     }
 
@@ -35,8 +32,7 @@ object NetworkModule {
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor =
         HttpLoggingInterceptor().apply {
-            // BODY in debug so the Idempotency-Key header + JSON payloads are visible in Logcat for
-            // the demo; silenced in release to avoid leaking request/response bodies to logs.
+            // BODY in debug only; silenced in release to avoid leaking payloads to logs.
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BODY
             } else {
@@ -44,11 +40,7 @@ object NetworkModule {
             }
         }
 
-    /**
-     * A single shared OkHttp client for BOTH Retrofit and the WebSocket (B6). Reusing one client
-     * shares the connection pool and dispatcher; a second client just for the socket would waste
-     * both. `pingInterval` keeps the long-lived WebSocket connection from being dropped as idle.
-     */
+    /** Single shared OkHttp client for both Retrofit and the WebSocket. */
     @Provides
     @Singleton
     fun provideOkHttpClient(
@@ -75,7 +67,7 @@ object NetworkModule {
     @Singleton
     fun provideMarketApi(retrofit: Retrofit): MarketApi = retrofit.create(MarketApi::class.java)
 
-    /** The mock execution endpoint, read from BuildConfig so it can vary per build. */
+    /** The mock execution endpoint, read from BuildConfig. */
     @Provides
     @ExecutionUrl
     fun provideExecutionUrl(): String = BuildConfig.EXECUTION_URL

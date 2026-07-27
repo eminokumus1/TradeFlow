@@ -2,14 +2,7 @@ package com.eminokumus.tradeflow.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * Brand palette. The accent is a confident fintech **blue** — chosen deliberately so it never
- * collides with the profit-green / loss-red semantics (an accent that read as "up" or "down" would
- * be confusing on a trading screen). Tertiary is a subtle gold — a light nod to "Midas".
- *
- * A full set of roles (including the surface-container tones cards use) is defined for both schemes
- * so the UI stays cohesive on near-black dark and clean light surfaces.
- */
+/** Brand palette (blue accent, gold tertiary), defined for both light and dark schemes. */
 
 // ---- Dark ----
 val DarkPrimary = Color(0xFF9FC0FF)

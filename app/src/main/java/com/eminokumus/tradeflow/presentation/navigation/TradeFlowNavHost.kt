@@ -26,11 +26,8 @@ import com.eminokumus.tradeflow.presentation.market.MarketWatchScreen
 import com.eminokumus.tradeflow.presentation.portfolio.OrdersAndPortfolioScreen
 
 /**
- * The app's single NavHost, using the type-safe Navigation Compose API — destinations are
- * `@Serializable` [Route] types, so navigation args are compile-time checked.
- *
- * The bottom bar is shown only on the two top-level destinations; Coin Detail is pushed on top and
- * hides it.
+ * The app's single NavHost.
+ * The bottom bar is shown only on the two top-level destinations; Coin Detail is pushed on top and hides it.
  */
 @Composable
 fun TradeFlowNavHost(

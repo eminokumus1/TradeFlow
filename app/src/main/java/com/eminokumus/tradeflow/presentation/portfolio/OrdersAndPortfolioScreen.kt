@@ -74,8 +74,7 @@ private fun PortfolioContent(
         return
     }
 
-    // The body reads as a list of sections. Each section is a LazyListScope extension (below) —
-    // NOT a @Composable — because it calls item()/items(); only the lambdas inside are composable.
+    // Sections are LazyListScope extensions (not @Composable) so they can call item()/items().
     LazyColumn(modifier = modifier.fillMaxSize()) {
         item(key = "balance") {
             BalanceCard(
@@ -98,9 +97,7 @@ private fun ResetConfirmDialog(
         onDismissRequest = onDismiss,
         title = { Text("Reset portfolio?") },
         text = { Text("This clears all orders and resets your balance to $10,000.") },
-        // Destructive confirmation: the safe action (Cancel) is the emphasized/filled primary button,
-        // and the destructive action (Reset) is a low-emphasis text button in the error color — so it
-        // takes a deliberate choice to wipe data, not an autopilot tap on the prominent button.
+        // Cancel is the emphasized button; Reset is a low-emphasis text button in the error color.
         confirmButton = {
             TextButton(
                 onClick = onConfirm,

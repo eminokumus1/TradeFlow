@@ -9,8 +9,7 @@ import java.math.BigDecimal
 
 /**
  * Presentation model for one market row. Carries the **raw** [price]/[changePercent] (for sorting)
- * alongside the display strings. `@Immutable` lets Compose skip a row whose instance is unchanged —
- * key to a LazyColumn updating ~24 rows at high frequency.
+ * alongside the display strings.
  */
 @Immutable
 data class TickerUi(

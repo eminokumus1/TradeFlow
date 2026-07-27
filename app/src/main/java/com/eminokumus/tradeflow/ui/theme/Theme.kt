@@ -72,11 +72,7 @@ private val LightColorScheme = lightColorScheme(
     outline = LightOutline,
 )
 
-/**
- * Follows the system light/dark setting. Dynamic (Material You) color is **off by default**: a
- * branded trading app should present its own consistent palette, not recolor itself from the user's
- * wallpaper. The `dynamicColor` flag is kept as an opt-in escape hatch.
- */
+/** Follows the system light/dark setting; dynamic (Material You) color is off by default. */
 @Composable
 fun TradeFlowTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

@@ -10,13 +10,7 @@ import java.util.Locale
 
 /**
  * Presentation formatting for monetary and market values.
- *
- * Every formatter pins [Locale.US] deliberately: a trading app must render numbers
- * deterministically — dot decimal separator, comma grouping — regardless of the device locale. A
- * German-locale device rendering a USDT balance as "1.234,56" would be confusing and error-prone.
- *
- * Formatters are created per call rather than shared, because [DecimalFormat] is not thread-safe
- * and formatting may run off the main thread; at our volume (~24 values/sec) the cost is trivial.
+ * All formatters pin [Locale.US] so numbers render deterministically regardless of device locale.
  */
 
 private fun decimalFormat(pattern: String): DecimalFormat =
@@ -48,7 +42,7 @@ fun formatPrice(price: BigDecimal): String {
 
 /** Compact USD for large values (e.g. 24h volume): `1_234_567_890` -> `"$1.23B"`. */
 fun formatCompactUsd(value: BigDecimal): String {
-    val magnitude = value.toDouble() // display-only abbreviation; never used for money math
+    val magnitude = value.toDouble() // display-only; never used for money math
     val (scaled, suffix) = when {
         magnitude >= 1_000_000_000 -> magnitude / 1_000_000_000 to "B"
         magnitude >= 1_000_000 -> magnitude / 1_000_000 to "M"
@@ -58,10 +52,6 @@ fun formatCompactUsd(value: BigDecimal): String {
     return "$" + decimalFormat("0.00").format(scaled) + suffix
 }
 
-/**
- * Formats an epoch-millis timestamp for the order history, e.g. `"Jul 25, 14:30"`.
- * `SimpleDateFormat` (not `java.time`) so no core-library desugaring is needed at minSdk 24;
- * created per call because `SimpleDateFormat` is not thread-safe.
- */
+/** Formats an epoch-millis timestamp for the order history, e.g. `"Jul 25, 14:30"`. */
 fun formatTimestamp(epochMillis: Long): String =
     SimpleDateFormat("MMM d, HH:mm", Locale.US).format(Date(epochMillis))

@@ -4,10 +4,7 @@ import com.eminokumus.tradeflow.domain.model.Amount
 import com.eminokumus.tradeflow.domain.model.Order
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Local portfolio state (USDT balance + executed orders), backed by Room. Reads are reactive
- * [Flow]s so the UI updates automatically when the underlying tables change.
- */
+/** Local portfolio state (USDT balance + executed orders), backed by Room. */
 interface PortfolioRepository {
 
     /** Reactive USDT balance ($10,000 by default on first launch). */

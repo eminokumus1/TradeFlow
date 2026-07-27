@@ -34,12 +34,7 @@ class PortfolioRepositoryImpl @Inject constructor(
     override suspend fun getBalance(): Amount =
         Amount(balanceDao.getBalance() ?: BigDecimal.ZERO)
 
-    /**
-     * Deducts the order cost and inserts the order in a **single Room transaction**: either both
-     * writes commit or neither does. `withTransaction` (room-ktx) makes the suspend block atomic —
-     * if the insert throws, the balance update rolls back with it. Fund validation is the use
-     * case's job (single-writer app, so no check-then-act race here).
-     */
+    /** Deducts the order cost and inserts the order in a single Room transaction: both commit or neither. */
     override suspend fun recordOrder(order: Order) {
         database.withTransaction {
             val current = balanceDao.getBalance() ?: BigDecimal.ZERO

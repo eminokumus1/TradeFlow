@@ -32,9 +32,8 @@ object DatabaseModule {
     fun provideOrderDao(database: TradeFlowDatabase): OrderDao = database.orderDao()
 
     /**
-     * Seeds the starting $10,000 USDT balance exactly once, on first database creation. Uses raw
-     * SQL so no DAO/coroutine is needed inside the callback; the value is written as text to match
-     * the [BigDecimal] TypeConverter's storage format.
+     * Seeds the starting $10,000 USDT balance once, on first database creation.
+     * Stored as text to match the [BigDecimal] TypeConverter format.
      */
     private object SeedCallback : RoomDatabase.Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {

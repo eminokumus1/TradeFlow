@@ -8,12 +8,7 @@ import com.eminokumus.tradeflow.presentation.navigation.TradeFlowNavHost
 import com.eminokumus.tradeflow.ui.theme.TradeFlowTheme
 import dagger.hilt.android.AndroidEntryPoint
 
-/**
- * Single Activity for the whole app.
- *
- * [@AndroidEntryPoint] lets Hilt inject Hilt-provided ViewModels (`hiltViewModel()`) into every
- * Composable hosted by [TradeFlowNavHost].
- */
+/** Single Activity for the whole app. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

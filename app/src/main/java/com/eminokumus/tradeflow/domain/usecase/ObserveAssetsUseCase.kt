@@ -10,14 +10,7 @@ import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import javax.inject.Inject
 
-/**
- * Derives the user's assets: the executed-order log (Room) aggregated into positions, valued with a
- * **one-time price snapshot** (REST) rather than the live stream.
- *
- * The portfolio doesn't need a jittering, battery-draining live value — so the WebSocket stays
- * scoped to the screens that do (market/detail). Prices are fetched once per order change (i.e.
- * once on entry); a failed fetch degrades gracefully to a null price ("—"), never breaking the list.
- */
+/** Derives the user's assets: the executed-order log (Room) aggregated into positions, valued with a one-time price snapshot (REST). */
 class ObserveAssetsUseCase @Inject constructor(
     private val portfolioRepository: PortfolioRepository,
     private val marketRepository: MarketRepository,
@@ -34,11 +27,7 @@ class ObserveAssetsUseCase @Inject constructor(
         return assets.map { it.copy(currentPrice = prices[it.symbol]) }
     }
 
-    /**
-     * Collapses the order log into one [Asset] per symbol. All orders are BUYs today, so quantity
-     * and cost basis are simple sums; when SELL lands, net the quantity and reduce the cost basis
-     * here (avg-cost method) — the rest of the pipeline is unaffected.
-     */
+    /** Collapses the order log into one [Asset] per symbol. */
     private fun aggregate(orders: List<Order>): List<Asset> =
         orders.groupBy { it.symbol }
             .map { (symbol, symbolOrders) ->

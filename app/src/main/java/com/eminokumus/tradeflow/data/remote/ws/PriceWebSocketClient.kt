@@ -18,24 +18,7 @@ import okhttp3.WebSocketListener
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Streams live prices from Binance using OkHttp's raw [WebSocketListener].
- *
- * We subscribe to a **combined stream** of exactly our watchlist symbols
- * (`/stream?streams=btcusdt@ticker/…`) rather than the all-market `!ticker@arr` firehose. This is
- * both the correct mobile approach (only the data we render — saves bandwidth/battery) and, in
- * practice, the reliable one: the firehose endpoint accepts a connection but does not push data.
- *
- * Design notes:
- * - **`callbackFlow`** bridges OkHttp's imperative callbacks into a cold [Flow]; [awaitClose] tears
- *   the socket down when the collector stops, so there's no leak.
- * - Combined-stream messages are wrapped ([StreamFrameDto]); each carries one symbol's ticker, so we
- *   emit a single-element frame and let the repository accumulate the full snapshot.
- * - Parsing runs on OkHttp's dispatcher thread (off the main thread).
- * - **`.conflate()`** keeps a slow collector (the 120Hz UI) on the latest snapshot under bursts.
- * - Connection lifecycle is broadcast to [NetworkEventBus] for the market banner, and logged (WS
- *   frames are invisible to `HttpLoggingInterceptor`).
- */
+/** Streams live prices from Binance using OkHttp's raw [WebSocketListener]. */
 @Singleton
 class PriceWebSocketClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
@@ -61,14 +44,14 @@ class PriceWebSocketClient @Inject constructor(
                     .getOrNull() ?: return
                 val ticker = frame.data
                 if (MarketSymbols.contains(ticker.symbol)) {
-                    trySend(listOf(ticker)) // non-blocking; conflate() handles backpressure
+                    trySend(listOf(ticker))
                 }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.w(TAG, "WebSocket failure", t)
                 networkEventBus.emit(NetworkAlert.Disconnected(t.message ?: "connection failure"))
-                close(t) // complete the flow with the error so collectors can retry
+                close(t)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -77,8 +60,7 @@ class PriceWebSocketClient @Inject constructor(
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.d(TAG, "WebSocket closed: $code $reason")
-                // NORMAL_CLOSURE is our own teardown (no subscribers) — don't flip the banner.
-                // Real drops arrive via onFailure; abnormal server closes still surface here.
+                // NORMAL_CLOSURE is our own teardown — don't flip the banner; real drops arrive via onFailure.
                 if (code != NORMAL_CLOSURE) {
                     networkEventBus.emit(NetworkAlert.Disconnected(reason.ifBlank { "connection closed" }))
                 }

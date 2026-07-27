@@ -1,9 +1,8 @@
 # TradeFlow — Architecture & Implementation Plan
 
-A 3-screen crypto-trading simulation app built as a live-code-review deliverable. The goal is a
-**modern, idiomatic, but deliberately not over-engineered** codebase — every line should be
-explainable line-by-line in a live session. No custom Gradle plugins, no multi-module split, no
-speculative abstractions.
+A 3-screen crypto-trading simulation app — a compact sample of modern Android. The goal is a
+**modern, idiomatic, but deliberately not over-engineered** codebase — clear, explainable, and easy
+to reason about. No custom Gradle plugins, no multi-module split, no speculative abstractions.
 
 ## Tech stack
 - **AGP 9.2.1 · Kotlin 2.2.10 · Gradle 9.4.1 · Compose BOM 2026.02.01**

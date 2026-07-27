@@ -4,11 +4,8 @@ import androidx.room.TypeConverter
 import java.math.BigDecimal
 
 /**
- * Room can't persist [BigDecimal] natively, so we store it as its exact plain-string form.
- *
- * [BigDecimal.toPlainString] is used deliberately over `toString()` to avoid scientific notation
- * (e.g. `"0.00000001"` rather than `"1E-8"`), keeping DB values exactly round-trippable and
- * human-readable.
+ * Stores [BigDecimal] as its exact plain-string form (Room can't persist it natively).
+ * [BigDecimal.toPlainString] avoids scientific notation so DB values round-trip exactly.
  */
 class Converters {
 

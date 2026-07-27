@@ -4,10 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Response of Binance `GET /api/v3/ticker/24hr?symbol=…`.
- *
- * Every numeric value arrives as a JSON **string** (an exchange convention to preserve precision),
- * so fields are declared [String] here and parsed to [java.math.BigDecimal] in the mapper. The full
- * payload has ~20 fields; the unused ones are dropped by `ignoreUnknownKeys` in the Json config.
+ * Numeric values arrive as strings; parsed to [java.math.BigDecimal] in the mapper.
  */
 @Serializable
 data class MarketStatsDto(

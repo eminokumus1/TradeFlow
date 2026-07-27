@@ -36,11 +36,7 @@ class MarketWatchViewModel @Inject constructor(
     private val query = MutableStateFlow("")
     private val sortOption = MutableStateFlow(SortOption.RANK)
 
-    /**
-     * Enriches each price snapshot with a flash [PriceDirection], computed by comparing to the
-     * previous snapshot. `scan` carries the previous prices in the accumulator (rather than a
-     * mutable field), so direction stays correct even if collection restarts after `WhileSubscribed`.
-     */
+    /** Enriches each price snapshot with a flash [PriceDirection] vs the previous snapshot. */
     private val rows: Flow<List<TickerUi>> =
         observePrices()
             .scan(PriceAccumulator()) { acc, tickers ->
