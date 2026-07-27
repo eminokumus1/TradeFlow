@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,12 +30,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eminokumus.tradeflow.domain.model.CoinSymbol
 import com.eminokumus.tradeflow.ui.theme.LossRed
 import com.eminokumus.tradeflow.ui.theme.ProfitGreen
+import com.eminokumus.tradeflow.ui.theme.TradeFlowTheme
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun OrdersAndPortfolioScreen(
@@ -241,4 +246,58 @@ private fun EmptyRow(message: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
+}
+
+@Preview
+@Composable
+private fun PortfolioContentPreview() {
+    TradeFlowTheme {
+        Surface {
+            PortfolioContent(
+                uiState = PortfolioUiState(
+                    balanceFormatted = "$10,000.00",
+                    assets = persistentListOf(
+                        AssetUi(
+                            symbol = CoinSymbol("BTCUSDT"),
+                            base = "BTC",
+                            quantityFormatted = "0.05 BTC",
+                            marketValueFormatted = "$3,250.00",
+                            profitLossFormatted = "+$250.00 (8.33%)",
+                            isProfit = true,
+                        ),
+                        AssetUi(
+                            symbol = CoinSymbol("ETHUSDT"),
+                            base = "ETH",
+                            quantityFormatted = "1.2 ETH",
+                            marketValueFormatted = "$3,600.00",
+                            profitLossFormatted = "-$120.00 (3.23%)",
+                            isProfit = false,
+                        ),
+                    ),
+                    orders = persistentListOf(
+                        OrderUi(
+                            id = 1L,
+                            symbolBase = "BTC",
+                            displayName = "BTC/USDT",
+                            quantityFormatted = "0.05",
+                            priceFormatted = "$60,000.00",
+                            totalCostFormatted = "$3,000.00",
+                            timestampFormatted = "Jul 25, 14:32",
+                        ),
+                        OrderUi(
+                            id = 2L,
+                            symbolBase = "ETH",
+                            displayName = "ETH/USDT",
+                            quantityFormatted = "1.2",
+                            priceFormatted = "$3,100.00",
+                            totalCostFormatted = "$3,720.00",
+                            timestampFormatted = "Jul 25, 15:10",
+                        ),
+                    ),
+                    isLoading = false,
+                ),
+                onReset = {},
+            )
+        }
+    }
 }

@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -43,9 +45,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.eminokumus.tradeflow.core.util.formatUsd
+import com.eminokumus.tradeflow.domain.model.CoinSymbol
 import com.eminokumus.tradeflow.presentation.common.UiEvent
 import com.eminokumus.tradeflow.ui.theme.LossRed
 import com.eminokumus.tradeflow.ui.theme.ProfitGreen
+import com.eminokumus.tradeflow.ui.theme.TradeFlowTheme
 import java.math.BigDecimal
 
 @Composable
@@ -255,3 +259,37 @@ private fun TradePanel(
         }
     }
 }
+
+@Preview
+@Composable
+private fun CoinDetailContentPreview() {
+    TradeFlowTheme {
+        Surface {
+            CoinDetailContent(
+                uiState = CoinDetailUiState(
+                    symbol = CoinSymbol("BTCUSDT"),
+                    displayName = "BTC/USDT",
+                    price = BigDecimal("64000"),
+                    priceFormatted = "$64,000.00",
+                    changePercentFormatted = "+2.34%",
+                    isPositiveChange = true,
+                    stats = MarketStatsUi(
+                        highFormatted = "$65,200.00",
+                        lowFormatted = "$62,800.00",
+                        volumeFormatted = "$1.25B",
+                    ),
+                    isStatsLoading = false,
+                    quantityInput = "0.05",
+                    availableBalanceFormatted = "$10,000.00",
+                ),
+                onBack = {},
+                onQuantityChange = {},
+                onBuyClick = {},
+                onToggleMockFailure = {},
+                onRetryStats = {},
+            )
+        }
+    }
+
+}
+

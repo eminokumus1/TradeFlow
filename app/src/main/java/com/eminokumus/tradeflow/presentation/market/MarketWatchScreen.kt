@@ -13,22 +13,28 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eminokumus.tradeflow.core.network.NetworkAlert
 import com.eminokumus.tradeflow.domain.model.CoinSymbol
+import com.eminokumus.tradeflow.domain.model.PriceDirection
 import com.eminokumus.tradeflow.presentation.market.components.CoinSearchBar
 import com.eminokumus.tradeflow.presentation.market.components.NetworkBanner
 import com.eminokumus.tradeflow.presentation.market.components.SortChips
 import com.eminokumus.tradeflow.presentation.market.components.TickerRow
+import com.eminokumus.tradeflow.ui.theme.TradeFlowTheme
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import java.math.BigDecimal
 
 /**
  * Market screen entry point. Collects state lifecycle-aware and delegates rendering to the stateless
@@ -157,5 +163,57 @@ private fun EmptyState(query: String) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Preview
+@Composable
+private fun MarketWatchContentPreview() {
+    TradeFlowTheme {
+        Surface {
+            MarketWatchContent(
+                uiState = MarketUiState(
+                    tickers = persistentListOf(
+                        TickerUi(
+                            symbol = CoinSymbol("BTCUSDT"),
+                            displayName = "BTC/USDT",
+                            price = BigDecimal("64000"),
+                            changePercent = BigDecimal("2.34"),
+                            priceFormatted = "$64,000.00",
+                            changePercentFormatted = "+2.34%",
+                            isPositiveChange = true,
+                            direction = PriceDirection.UP,
+                        ),
+                        TickerUi(
+                            symbol = CoinSymbol("ETHUSDT"),
+                            displayName = "ETH/USDT",
+                            price = BigDecimal("3100"),
+                            changePercent = BigDecimal("-1.12"),
+                            priceFormatted = "$3,100.00",
+                            changePercentFormatted = "-1.12%",
+                            isPositiveChange = false,
+                            direction = PriceDirection.DOWN,
+                        ),
+                        TickerUi(
+                            symbol = CoinSymbol("SOLUSDT"),
+                            displayName = "SOL/USDT",
+                            price = BigDecimal("145.5"),
+                            changePercent = BigDecimal("0.00"),
+                            priceFormatted = "$145.50",
+                            changePercentFormatted = "0.00%",
+                            isPositiveChange = true,
+                            direction = PriceDirection.NEUTRAL,
+                        ),
+                    ),
+                    query = "",
+                    sortOption = SortOption.RANK,
+                    isLoading = false,
+                ),
+                networkAlert = NetworkAlert.Connected,
+                onQueryChange = {},
+                onSortChange = {},
+                onCoinClick = {},
+            )
+        }
     }
 }
