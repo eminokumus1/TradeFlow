@@ -7,7 +7,7 @@ junitVersion = "1.1.5"
 espressoCore = "3.5.1"
 lifecycle = "2.9.4"
 activityCompose = "1.8.0"
-composeBom = "2026.02.01"
+composeBom = "2026.06.01"
 
 # --- Added for TradeFlow ---
 # NOTE: ksp is version-locked to Kotlin (2.2.10) — do NOT bump to a 2.3.x KSP.
