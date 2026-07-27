@@ -73,6 +73,8 @@ dependencies {
     // Navigation (type-safe) + Hilt navigation integration
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
+    // hiltViewModel() lives here now (moved out of hilt-navigation-compose).
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
