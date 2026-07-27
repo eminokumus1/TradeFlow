@@ -1,5 +1,5 @@
 [versions]
-agp = "9.2.1"
+agp = "8.13.1"
 kotlin = "2.2.10"
 coreKtx = "1.10.1"
 junit = "4.13.2"
@@ -12,10 +12,9 @@ composeBom = "2026.06.01"
 # --- Added for TradeFlow ---
 # NOTE: ksp is version-locked to Kotlin (2.2.10) — do NOT bump to a 2.3.x KSP.
 ksp = "2.2.10-2.0.2"
-# Hilt must be >= 2.59.2 for AGP 9: AGP 9.0 removed the legacy BaseExtension API that older
-# Hilt Gradle plugins query (2.57/2.58 crash with "Android BaseExtension not found"). 2.60.1 is
-# the current stable that is past the 2.59.0 broken-runtime-artifact bug (dagger#5099).
-hilt = "2.60.1"
+# Hilt 2.57.2 targets AGP 8.x. Hilt >= 2.60 requires AGP 9.0+ (it drops the legacy BaseExtension
+# API that Hilt's Gradle plugin queries), so it is incompatible with our AGP 8.13.1.
+hilt = "2.57.2"
 # 1.3.0 = minCompileSdk 35 (fits compileSdk 36). 1.4.0 needs compileSdk 37 AND drags
 # lifecycle up to 2.11.0 (also 37) transitively — avoid until we move to compileSdk 37.
 hiltNavigationCompose = "1.3.0"
@@ -89,6 +88,7 @@ turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 
 # --- Added for TradeFlow ---
